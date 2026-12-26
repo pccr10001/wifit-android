@@ -1,0 +1,14 @@
+RTL8821CU firmware blob provenance / license notice
+===================================================
+
+File: rtl8821cu_fw_nic.bin (138,984 bytes)
+Chipset: Realtek RTL8821CU / RTL8811CU (RTL8821C, USB HALMAC)
+Source: copied byte-for-byte from wifit3
+        src/wifit3/chips/rtl8821cu_dkms/assets/rtl8821cu_fw_nic.bin
+        (wifit3's RTL8821CU cleanroom DKMS port, firmware.py `_FW_BIN`).
+
+This blob is a vendor binary required to bring up the RTL8821C silicon. It is not a
+derivative of the GPLv2 driver code; it is redistributed verbatim under Realtek's
+firmware redistribution terms (the same `LICENCE.rtlwifi_firmware.txt` terms used by
+linux-firmware for Realtek vendor-DKMS blobs, see wifit3 docs/FIRMWARE.md).
+Copyright (c) Realtek Semiconductor Corporation. Distributed WITHOUT ANY WARRANTY.

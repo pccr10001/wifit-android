@@ -1,0 +1,23 @@
+# Android / Gradle build output
+.gradle/
+.kotlin/
+build/
+app/build/
+*.iml
+.idea/
+captures/
+
+# Local SDK location and signing secrets
+local.properties
+*.jks
+*.keystore
+key.properties
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+
+# Packaged artifacts
+*.apk
+*.aab
+dist/
