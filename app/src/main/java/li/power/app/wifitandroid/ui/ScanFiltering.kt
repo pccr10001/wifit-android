@@ -29,15 +29,16 @@ object ScanFiltering {
             }
             true
         }
-        val cmp: Comparator<ApRowView> = when (f.sortBy) {
-            SortColumn.SIGNAL -> compareBy<ApRowView> { it.signal }
-            SortColumn.CHANNEL -> compareBy<ApRowView> { it.channel }
-            SortColumn.FREQUENCY -> compareBy<ApRowView> { it.frequency }
-            SortColumn.SSID -> compareBy<ApRowView> { it.ssid?.lowercase(Locale.ROOT) ?: "\uFFFF" }
-            SortColumn.BEACONS -> compareBy<ApRowView> { it.beacons }
-            SortColumn.CLIENTS -> compareBy<ApRowView> { it.clients }
-            SortColumn.ENCRYPTION -> compareBy<ApRowView> { it.encryptionType.ordinal }
+        val primary: Comparator<ApRowView> = when (f.sortBy) {
+            SortColumn.SIGNAL -> compareBy { it.signal }
+            SortColumn.CHANNEL -> compareBy { it.channel }
+            SortColumn.FREQUENCY -> compareBy { it.frequency }
+            SortColumn.SSID -> compareBy { it.ssid?.lowercase(Locale.ROOT) ?: "\uFFFF" }
+            SortColumn.BEACONS -> compareBy { it.beacons }
+            SortColumn.CLIENTS -> compareBy { it.clients }
+            SortColumn.ENCRYPTION -> compareBy { it.encryptionType.ordinal }
         }
+        val cmp = primary.thenBy { it.bssid }
         return if (f.ascending) filtered.sortedWith(cmp) else filtered.sortedWith(cmp.reversed())
     }
 }

@@ -57,6 +57,12 @@ sends the wifit3 USB Bulk-Only `SCSI START STOP UNIT` eject CBW (rate-limited to
 - Channel-hopping scan with separate rows for search/sort, observation filters
   (Enc/Band/Ch/PWR/Clear), and scan operations (Pause/Resume, DFS, Dwell, Plan,
   HideSil, Clear LOG); sort direction is selected inside the sort menu.
+- Default sort is **Channel ascending** with a stable BSSID tie-break, so rows do
+  not reshuffle as RSSI changes. An AP turns gray only after 3 seconds with no
+  beacon since its last beacon / insertion. Pause cancels the channel hoppers
+  immediately (current channel is held) and Resume restarts them. Editing the
+  scan channel plan (channel checkboxes, DFS, enable all/clear) restarts the
+  hopper at the first channel of the new plan instead of finishing the old cycle.
 - Multi-channel filter dialog, channel-plan dialog (enable/disable each scan
   channel, DFS on/off, dwell time, pause/resume), hide-silenced, nicknames,
   clear/copy LOG.

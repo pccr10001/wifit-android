@@ -38,7 +38,8 @@ data class SessionState(
 )
 
 object SessionStateCodec {
-    private const val VERSION = "WIFITSTATE1"
+    private const val VERSION = "WIFITSTATE2"
+    private const val VERSION_V1 = "WIFITSTATE1"
     private fun b64(b: ByteArray): String = Base64.getEncoder().encodeToString(b)
     private fun unb64(s: String): ByteArray? = try { if (s == "-" || s.isEmpty()) null else Base64.getDecoder().decode(s) } catch (_: Exception) { null }
     private fun z(s: String?): String = if (s == null) "-" else b64(s.toByteArray(Charsets.UTF_8))
@@ -130,7 +131,8 @@ object SessionStateCodec {
         val clients = ArrayList<PersistedClient>()
         var chans = emptyList<Int>()
         val lines = text.split('\n')
-        if (lines.isEmpty() || lines[0] != VERSION) return SessionState()
+        if (lines.isEmpty() || (lines[0] != VERSION && lines[0] != VERSION_V1)) return SessionState()
+        val legacyV1 = lines[0] == VERSION_V1
         var nicknameList: List<String> = emptyList()
         var silencedList: List<String> = emptyList()
         for (line in lines.drop(1)) {
@@ -199,6 +201,10 @@ object SessionStateCodec {
             silenced = silencedList.toSet(),
             nicknames = nicknameList.mapNotNull { val i = it.indexOf('='); if (i <= 0) null else it.substring(0, i) to it.substring(i + 1) }.toMap()
         )
+        // v1 used Signal descending as its default; move migrated users to the new Channel ascending default.
+        if (legacyV1 && settings.sortBy == "SIGNAL" && !settings.ascending) {
+            settings = settings.copy(sortBy = "CHANNEL", ascending = true)
+        }
         val hsFinal = hsList.map { h -> h.copy(messages = msgs["${h.bssid}|${h.clientMac}"] ?: emptyList()) }
         return SessionState(logs, focus, settings, aps, hsFinal, sae, clients, chans)
     }

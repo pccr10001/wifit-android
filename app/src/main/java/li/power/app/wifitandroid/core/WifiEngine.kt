@@ -234,7 +234,20 @@ class WifiEngine(private val app: Application) : CampaignHost {
     fun updateSettings(new: EngineSettings) {
         val old = settings
         settings = new
-        if (old.dfsEnabled != new.dfsEnabled || old.disabledChannels != new.disabledChannels) recomputeScanChannels()
+        val planChanged = old.dfsEnabled != new.dfsEnabled || old.disabledChannels != new.disabledChannels
+        if (planChanged) recomputeScanChannels()
+        if (old.paused != new.paused) {
+            if (new.paused) {
+                log("[SCAN] paused at ch ${currentChannel ?: "-"}")
+                cancelHoppersForPause()
+            } else {
+                log("[SCAN] resumed")
+                resumeHoppers()
+            }
+        }
+        // A changed channel plan starts from its first channel on the next hop instead of
+        // finishing the old cycle.
+        if (planChanged && !new.paused) restartHoppersForPlan()
         markDirty()
         scope.launch { publishNow() }
     }
@@ -269,7 +282,8 @@ class WifiEngine(private val app: Application) : CampaignHost {
             val ap = AccessPoint(p.bssid)
             ap.ssid = p.ssid; ap.ssidBytes = p.ssidBytes; ap.channel = p.channel; ap.encryption = p.encryption
             ap.akms = p.akms; ap.akmSuites = p.akmSuites; ap.rsnValid = p.rsnValid; ap.vendorAkmOffered = p.vendorAkmOffered
-            ap.pairwiseCipher = p.pairwiseCipher; ap.beacons = p.beacons; ap.lastSeen = p.lastSeen; ap.wpa3 = p.wpa3
+            ap.pairwiseCipher = p.pairwiseCipher; ap.beacons = p.beacons; ap.lastSeen = p.lastSeen
+            ap.lastBeaconSeen = p.lastSeen; ap.wpa3 = p.wpa3
             ap.transitionMode = p.transitionMode; ap.pmfCapable = p.pmfCapable; ap.pmfRequired = p.pmfRequired
             ap.beaconProtection = p.beaconProtection; ap.chipset = p.chipset; ap.wps = p.wps; ap.wpsLocked = p.wpsLocked
             ap.wpsVersion = p.wpsVersion; ap.wpsConfigMethods = p.wpsConfigMethods
@@ -563,7 +577,7 @@ class WifiEngine(private val app: Application) : CampaignHost {
             slot.scanChannels = effectiveSlotChannels(slot)
             log("[CARD] Added scan card: ${connectedInfo.label} MAC=${drv.macAddress ?: "?"} (${drv.supportedChannels.size} ch) — ${cards.size} cards")
             dirty = true
-            startSlotHopper(slot)
+            if (!settings.paused) startSlotHopper(slot)
             scope.launch { publishNow() }
             slot
         } catch (e: Exception) {
@@ -1057,7 +1071,30 @@ class WifiEngine(private val app: Application) : CampaignHost {
 
     private fun startHopper() {
         stopHopper()
+        if (settings.paused) return
         for (slot in cards.values.toList()) startSlotHopper(slot)
+    }
+
+    private fun cancelHoppersForPause() {
+        for (slot in cards.values) {
+            slot.hopperJob?.cancel(); slot.hopperJob = null
+        }
+        hopperJob?.cancel(); hopperJob = null
+    }
+
+    private fun resumeHoppers() {
+        if (settings.paused) return
+        for (slot in cards.values) {
+            if (slot.hopperJob == null) startSlotHopper(slot)
+        }
+    }
+
+    private fun restartHoppersForPlan() {
+        for (slot in cards.values) {
+            slot.hopperJob?.cancel()
+            slot.hopperJob = null
+            startSlotHopper(slot)
+        }
     }
 
     private fun stopHopper() {
@@ -1173,6 +1210,9 @@ class WifiEngine(private val app: Application) : CampaignHost {
         if (focusedBssid != null) {
             focusParkedBssid = null; focusParkedChannel = null
             updateFocusPark()
+        }
+        if (!settings.paused) {
+            for (slot in cards.values) if (slot.hopperJob == null) startSlotHopper(slot)
         }
     }
 

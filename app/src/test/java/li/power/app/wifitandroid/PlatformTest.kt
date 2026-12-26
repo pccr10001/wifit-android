@@ -70,6 +70,13 @@ class PlatformTest {
         assertEquals(-48, back.clients[0].signal)
     }
 
+    @Test fun legacyV1StateMigratesDefaultSortToChannel() {
+        val legacy = "WIFITSTATE1\nSET\tsortBy\tSIGNAL\nSET\tascending\t0\n"
+        val st = SessionStateCodec.decode(legacy)
+        assertEquals("CHANNEL", st.settings.sortBy)
+        assertTrue(st.settings.ascending)
+    }
+
     @Test fun corruptedStateDecodesToEmpty() {
         assertTrue(SessionStateCodec.decode("garbage").aps.isEmpty())
         assertTrue(SessionStateCodec.decode("").logs.isEmpty())

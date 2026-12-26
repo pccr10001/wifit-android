@@ -92,6 +92,11 @@ class GoalM3Test {
         assertEquals(listOf("Gamma"), encOut.map { it.ssid })
         val sortSsid = ScanFiltering.apply(rows, ScanFilterState(sortBy = SortColumn.SSID, ascending = true), EngineSettings())
         assertEquals(listOf("Alpha", "Beta", "Gamma", "Hidden"), sortSsid.map { it.ssid })
+        // default is now Channel ascending with a stable BSSID tie-break
+        assertEquals(SortColumn.CHANNEL, ScanFilterState().sortBy)
+        assertTrue(ScanFilterState().ascending)
+        val defaultOut = ScanFiltering.apply(rows, ScanFilterState(), EngineSettings())
+        assertEquals(listOf(1, 6, 11, 36), defaultOut.map { it.channel })
     }
 
     @Test fun sinkEvictsStaleApsAndClientsAndTracksPerApAndProbedSsids() {
@@ -99,6 +104,8 @@ class GoalM3Test {
         fun beacon(ch: Int) = BeaconPacket("aa:bb:cc:dd:ee:ff", "aa:bb:cc:dd:ee:ff", "ff:ff:ff:ff:ff:ff", false, false, -50,
             ByteArray(0), "Test", "Test".toByteArray(), parseElements(byteArrayOf(0, 1, 0x41, 1, 1, 0x82.toByte(), 3, 1, ch.toByte(), 48, 0x14, 1, 0, 0, 0x0f, 0xac.toByte(), 4, 1, 0, 0, 0x0f, 0xac.toByte(), 4, 1, 0, 0, 0x0f, 0xac.toByte(), 2, 0, 0), true), "beacon")
         sink.update(beacon(6), 6, 1000.0)
+        assertFalse(sink.snapshotRows(1002.9).first().stale)
+        assertTrue(sink.snapshotRows(1003.1).first().stale)
         val probe = ProbeReqPacket("ff:ff:ff:ff:ff:ff", "02:11:22:33:44:55", "ff:ff:ff:ff:ff:ff", false, false, -40,
             ByteArray(24), "TestSSID", "TestSSID".toByteArray())
         sink.update(probe, 6, 1001.0)

@@ -35,8 +35,8 @@ data class ScanFilterState(
     val band: BandFilter = BandFilter.ALL,
     val channels: Set<Int> = emptySet(),
     val minSignal: Int? = null,
-    val sortBy: SortColumn = SortColumn.SIGNAL,
-    val ascending: Boolean = false
+    val sortBy: SortColumn = SortColumn.CHANNEL,
+    val ascending: Boolean = true
 ) {
     val isActive: Boolean get() = text.isNotBlank() || encryption != EncryptionFilter.ALL ||
         band != BandFilter.ALL || channels.isNotEmpty() || minSignal != null
@@ -48,7 +48,7 @@ fun filterFromSettings(s: EngineSettings): ScanFilterState = ScanFilterState(
     band = runCatching { BandFilter.valueOf(s.filterBand) }.getOrDefault(BandFilter.ALL),
     channels = s.filterChannels,
     minSignal = s.filterMinSignal,
-    sortBy = runCatching { SortColumn.valueOf(s.sortBy) }.getOrDefault(SortColumn.SIGNAL),
+    sortBy = runCatching { SortColumn.valueOf(s.sortBy) }.getOrDefault(SortColumn.CHANNEL),
     ascending = s.ascending
 )
 

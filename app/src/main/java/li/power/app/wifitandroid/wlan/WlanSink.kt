@@ -272,6 +272,7 @@ class WlanSink {
             if (pkt.type == "beacon") recordBeaconTime(bssid)
         }
         ap.lastSeen = maxOf(ap.lastSeen, timestamp)
+        ap.lastBeaconSeen = maxOf(ap.lastBeaconSeen, timestamp)
         ap.lastChannelHint = channelHint
         if (el.rsnElementRaw != null && (el.rsn != null || !ap.rsnValid)) ap.rsnIe = el.rsnElementRaw
         if (pkt.type == "beacon" && pkt.ssidBytes != null && pkt.ssidBytes.all { it.toInt() == 0 }) {
@@ -499,14 +500,15 @@ class WlanSink {
             .sortedByDescending { it.packets }
     }
 
-    fun snapshotRows(): List<ApRowView> = synchronized(lock) {
-        val now = System.currentTimeMillis()
+    fun snapshotRows(nowSec: Double = System.currentTimeMillis() / 1000.0): List<ApRowView> = synchronized(lock) {
+        val nowMs = (nowSec * 1000.0).toLong()
         accessPoints.values.map { ap ->
             val beaconTimes = apBeaconTimes[ap.bssid]
             val beaconRate = if (beaconTimes != null) synchronized(beaconTimes) {
-                val cutoff = now - 5000
+                val cutoff = nowMs - 5000
                 beaconTimes.count { it >= cutoff } / 5.0
             } else 0.0
+            val lastBeacon = if (ap.lastBeaconSeen > 0.0) ap.lastBeaconSeen else ap.lastSeen
             val clientCount = clients.values.count { it.bssid?.equals(ap.bssid, ignoreCase = true) == true }
             ApRowView(
                 bssid = ap.bssid,
@@ -531,7 +533,7 @@ class WlanSink {
                 hasHandshake = ap.hasHandshake,
                 hasPmkid = ap.hasPmkid,
                 hasSae = ap.hasSaeCommit,
-                stale = (now / 1000.0 - ap.lastSeen) > 10.0,
+                stale = (nowSec - lastBeacon) > 3.0,
                 lastSeen = ap.lastSeen,
                 pmfPosture = ap.pmfPosture(),
                 wpsConfigMethods = ap.wpsConfigMethods,
