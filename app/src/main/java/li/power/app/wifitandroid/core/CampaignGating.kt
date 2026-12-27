@@ -10,17 +10,17 @@ import li.power.app.wifitandroid.model.EncryptionType
 data class Gate(val ok: Boolean, val reason: String? = null)
 
 object CampaignGating {
-    // wifit3's active PMKID harvester forces AKM=PSK and stops at M1; FT-PSK and
-    // PSK-SHA256 PMKIDs need an M2 confirmation, so only plain PSK is harvestable here.
-    val PMKID_AKMS = listOf(AKM_PSK)
-    val PMKID_AKM_SET = setOf(AKM_PSK)
+    // hcxdumptool's active association for PMKID supports PSK (preferred) and
+    // PSK-SHA256; FT-PSK PMKID needs M2 + FT identifiers and is passive-only.
+    val PMKID_AKMS = listOf(AKM_PSK, AKM_PSK_SHA256)
+    val PMKID_AKM_SET = setOf(AKM_PSK, AKM_PSK_SHA256)
 
     fun pmkid(ap: AccessPoint): Gate {
         if (ap.isHidden) return Gate(false, "hidden SSID: can't associate")
         if (ap.pmfRequired && ap.pmfCapable) return Gate(false, "PMF required: AP won't engage")
         if (ap.pmfRequired && !ap.pmfCapable) return Gate(false, "invalid PMF posture (MFPR without MFPC)")
         if (ap.akmSuites.isEmpty()) return Gate(false, "encryption not confirmed yet (no beacon RSN)")
-        if (AKM_PSK !in ap.akmSuites) return Gate(false, "AP offers no harvestable PSK AKM (${ap.akmSuites})")
+        if (ap.akmSuites.none { it in PMKID_AKM_SET }) return Gate(false, "AP offers no harvestable PSK AKM (${ap.akmSuites})")
         return Gate(true)
     }
 

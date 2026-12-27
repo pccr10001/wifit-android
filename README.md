@@ -107,10 +107,13 @@ sends the wifit3 USB Bulk-Only `SCSI START STOP UNIT` eject CBW (rate-limited to
   a successful Association Response within wifit3's 0.1 s window.
 
 ### Campaigns (wifit3 parity)
-- **PMKID** (active harvester forces plain PSK AKM=2 with forged client MAC,
-  active monitor ACK, retry rotating MACs; M1 is terminal — a PMKID-less M1 is
-  not retried). Passive PMKID captures with M2-confirmed PSK-SHA256 / FT-PSK
-  AKMs are written as WPA*01 (message-pair 03) / WPA*03 with FT identifiers.
+- **PMKID** (active harvester supports AKM PSK=2, preferring plain PSK, and
+  PSK-SHA256=6 as hcxdumptool does; forged client MAC, active monitor ACK,
+  retry rotating MACs; M1 is terminal — a PMKID-less M1 is not retried). The
+  PMKID KDE in M1 is enough for hashcat WPA*01 (`***03` for keyver 3); FT-PSK
+  PMKID is passive-only and needs M2-confirmed FT identifiers for WPA*03.
+  M1-only never produces an EAPOL handshake hash — EAPOL hashes require a
+  MIC-bearing M2/M4 paired with M1/M3.
 - **SAEnguine**: Auth Commit elicitation (H&P / H2E, anti-clogging token) and
   offline weak-PRNG PWE recovery (`SaeRecovery`: Ralink forward stream, 32-bit
   state search, P-256 point math) producing `_sae.json` + `.hc49800` only when

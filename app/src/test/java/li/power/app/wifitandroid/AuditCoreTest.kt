@@ -70,6 +70,23 @@ class AuditCoreTest {
         assertEquals(1, notifications.size)
     }
 
+    @Test fun m1OnlyDoesNotProduceHandshakeHashOrCompleteEvent() {
+        val sink = WlanSink()
+        val bssid = strToMac("aa:bb:cc:dd:ee:05")
+        val client = strToMac("02:11:22:33:44:99")
+        sink.update(WlanFrameParser.parse80211Frame(beaconRaw(bssid, "PskNet", 11), -40)!!, 11, 400.0)
+        val complete = ArrayList<Handshake>()
+        sink.onHandshakeComplete = { _, hs -> complete.add(hs) }
+        val m1 = dataFrame(true, bssid, client, ApFrames.eapolKey(0x008A, 16, 1L, ByteArray(32) { 4 }))
+        sink.update(WlanFrameParser.parse80211Frame(m1, -40)!!, 11, 400.1)
+        val hs = sink.getHandshake("aa:bb:cc:dd:ee:05", "02:11:22:33:44:99")!!
+        assertEquals(1, hs.messages.size)
+        assertTrue(complete.isEmpty())
+        assertFalse(hs.isComplete)
+        assertTrue(HandshakeValidation.crackablePairs(hs).isEmpty())
+        assertTrue(HandshakeValidation.eapolHashlines("PskNet".toByteArray(), hs).isEmpty())
+    }
+
     @Test fun pmkidActiveHarvestMixedApAkmSetNotifiesCrackable() {
         val sink = WlanSink()
         val bssid = strToMac("aa:bb:cc:dd:ee:04")

