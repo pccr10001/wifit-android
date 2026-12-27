@@ -272,7 +272,8 @@ class WlanSink {
             if (pkt.type == "beacon") recordBeaconTime(bssid)
         }
         ap.lastSeen = maxOf(ap.lastSeen, timestamp)
-        ap.lastBeaconSeen = maxOf(ap.lastBeaconSeen, timestamp)
+        ap.scanSeen = true
+        ap.scanMisses = 0
         ap.lastChannelHint = channelHint
         if (el.rsnElementRaw != null && (el.rsn != null || !ap.rsnValid)) ap.rsnIe = el.rsnElementRaw
         if (pkt.type == "beacon" && pkt.ssidBytes != null && pkt.ssidBytes.all { it.toInt() == 0 }) {
@@ -500,15 +501,27 @@ class WlanSink {
             .sortedByDescending { it.packets }
     }
 
-    fun snapshotRows(nowSec: Double = System.currentTimeMillis() / 1000.0): List<ApRowView> = synchronized(lock) {
-        val nowMs = (nowSec * 1000.0).toLong()
+    /** Called when the hopper starts a dwell on [channel]; clears the per-AP seen flag for that channel. */
+    fun onChannelScanStart(channel: Int) = synchronized(lock) {
+        for (ap in accessPoints.values) if (ap.channel == channel) ap.scanSeen = false
+    }
+
+    /** Called after a full dwell on [channel]; APs not heard during it accrue one missed channel scan. */
+    fun onChannelScanEnd(channel: Int) = synchronized(lock) {
+        for (ap in accessPoints.values) if (ap.channel == channel) {
+            if (ap.scanSeen) ap.scanMisses = 0
+            else if (ap.scanMisses < 3) ap.scanMisses += 1
+        }
+    }
+
+    fun snapshotRows(): List<ApRowView> = synchronized(lock) {
+        val now = System.currentTimeMillis()
         accessPoints.values.map { ap ->
             val beaconTimes = apBeaconTimes[ap.bssid]
             val beaconRate = if (beaconTimes != null) synchronized(beaconTimes) {
-                val cutoff = nowMs - 5000
+                val cutoff = now - 5000
                 beaconTimes.count { it >= cutoff } / 5.0
             } else 0.0
-            val lastBeacon = if (ap.lastBeaconSeen > 0.0) ap.lastBeaconSeen else ap.lastSeen
             val clientCount = clients.values.count { it.bssid?.equals(ap.bssid, ignoreCase = true) == true }
             ApRowView(
                 bssid = ap.bssid,
@@ -533,7 +546,7 @@ class WlanSink {
                 hasHandshake = ap.hasHandshake,
                 hasPmkid = ap.hasPmkid,
                 hasSae = ap.hasSaeCommit,
-                stale = (nowSec - lastBeacon) > 3.0,
+                stale = ap.scanMisses >= 3,
                 lastSeen = ap.lastSeen,
                 pmfPosture = ap.pmfPosture(),
                 wpsConfigMethods = ap.wpsConfigMethods,

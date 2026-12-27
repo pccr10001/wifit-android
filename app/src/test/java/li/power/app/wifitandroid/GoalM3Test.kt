@@ -104,8 +104,15 @@ class GoalM3Test {
         fun beacon(ch: Int) = BeaconPacket("aa:bb:cc:dd:ee:ff", "aa:bb:cc:dd:ee:ff", "ff:ff:ff:ff:ff:ff", false, false, -50,
             ByteArray(0), "Test", "Test".toByteArray(), parseElements(byteArrayOf(0, 1, 0x41, 1, 1, 0x82.toByte(), 3, 1, ch.toByte(), 48, 0x14, 1, 0, 0, 0x0f, 0xac.toByte(), 4, 1, 0, 0, 0x0f, 0xac.toByte(), 4, 1, 0, 0, 0x0f, 0xac.toByte(), 2, 0, 0), true), "beacon")
         sink.update(beacon(6), 6, 1000.0)
-        assertFalse(sink.snapshotRows(1002.9).first().stale)
-        assertTrue(sink.snapshotRows(1003.1).first().stale)
+        assertFalse(sink.snapshotRows().first().stale)
+        // gray only after the AP's channel has been scanned 3 times without hearing it
+        repeat(2) { sink.onChannelScanStart(6); sink.onChannelScanEnd(6) }
+        assertFalse(sink.snapshotRows().first().stale)
+        sink.onChannelScanStart(6); sink.onChannelScanEnd(6)
+        assertTrue(sink.snapshotRows().first().stale)
+        // hearing a beacon resets the missed-scan counter
+        sink.update(beacon(6), 6, 1000.5)
+        assertFalse(sink.snapshotRows().first().stale)
         val probe = ProbeReqPacket("ff:ff:ff:ff:ff:ff", "02:11:22:33:44:55", "ff:ff:ff:ff:ff:ff", false, false, -40,
             ByteArray(24), "TestSSID", "TestSSID".toByteArray())
         sink.update(probe, 6, 1001.0)

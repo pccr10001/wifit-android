@@ -110,7 +110,8 @@ class AccessPoint(val bssid: String) {
     @Volatile var pairwiseCipher: String? = null
     @Volatile var beacons: Int = 0
     @Volatile var lastSeen: Double = 0.0
-    @Volatile var lastBeaconSeen: Double = 0.0
+    @Volatile var scanMisses: Int = 0
+    @Volatile var scanSeen: Boolean = false
     @Volatile var wpa3: Boolean = false
     @Volatile var transitionMode: Boolean = false
     @Volatile var pmfCapable: Boolean = false

@@ -282,8 +282,7 @@ class WifiEngine(private val app: Application) : CampaignHost {
             val ap = AccessPoint(p.bssid)
             ap.ssid = p.ssid; ap.ssidBytes = p.ssidBytes; ap.channel = p.channel; ap.encryption = p.encryption
             ap.akms = p.akms; ap.akmSuites = p.akmSuites; ap.rsnValid = p.rsnValid; ap.vendorAkmOffered = p.vendorAkmOffered
-            ap.pairwiseCipher = p.pairwiseCipher; ap.beacons = p.beacons; ap.lastSeen = p.lastSeen
-            ap.lastBeaconSeen = p.lastSeen; ap.wpa3 = p.wpa3
+            ap.pairwiseCipher = p.pairwiseCipher; ap.beacons = p.beacons; ap.lastSeen = p.lastSeen; ap.wpa3 = p.wpa3
             ap.transitionMode = p.transitionMode; ap.pmfCapable = p.pmfCapable; ap.pmfRequired = p.pmfRequired
             ap.beaconProtection = p.beaconProtection; ap.chipset = p.chipset; ap.wps = p.wps; ap.wpsLocked = p.wpsLocked
             ap.wpsVersion = p.wpsVersion; ap.wpsConfigMethods = p.wpsConfigMethods
@@ -1047,12 +1046,15 @@ class WifiEngine(private val app: Application) : CampaignHost {
                     if (slot.leaseActive || focusChannelLease || settings.paused) break
                     if (!currentCoroutineContext().isActive || cards[slot.key] !== slot) break
                     val d = slot.driver
+                    var tuned = false
                     try {
                         hopperLock.withLock {
                             if (!slot.leaseActive && !focusChannelLease && !settings.paused && cards[slot.key] === slot) {
+                                sink.onChannelScanStart(ch)
                                 d.setChannel(ch, true)
                                 slot.currentChannel = ch
                                 if (slot.key == primaryCardKey) currentChannel = ch
+                                tuned = true
                             }
                         }
                     } catch (e: CancellationException) { throw e }
@@ -1063,6 +1065,10 @@ class WifiEngine(private val app: Application) : CampaignHost {
                         log("[SCAN] ${slot.info.chip.label} ch $ch: ${e.message}")
                     }
                     delay(settings.dwellMs.coerceIn(50L, 5000L))
+                    if (tuned && !slot.leaseActive && !focusChannelLease && !settings.paused &&
+                        cards[slot.key] === slot && slot.currentChannel == ch) {
+                        sink.onChannelScanEnd(ch)
+                    }
                 }
                 if (broke) break
             }
