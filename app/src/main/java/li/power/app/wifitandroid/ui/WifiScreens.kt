@@ -174,8 +174,15 @@ private fun BannerCard(title: String, color: Color, detail: String, action: Stri
 @Composable
 fun DeviceScreen(vm: WifiViewModel, ui: AppUiState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
-        Text("Channel", color = NeonGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-        Text("USB Wi-Fi auditor — RTL8811AU/8821AU · RTL8821CU · AR9271 · MT7601U", color = TextDim, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Channel", color = NeonGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                Text("USB Wi-Fi auditor — RTL8811AU/8821AU · RTL8821CU · AR9271 · MT7601U", color = TextDim, fontSize = 11.sp)
+            }
+            TextButton(onClick = { vm.openVault() }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp), modifier = Modifier.height(32.dp)) {
+                Text("VAULT", color = NeonAmber, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         Spacer(Modifier.height(12.dp))
         when (val st = ui.usb) {
             is UsbStatus.NoDevice -> PanelBox(Modifier.fillMaxWidth()) {

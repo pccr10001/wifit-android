@@ -153,6 +153,7 @@ sends the wifit3 USB Bulk-Only `SCSI START STOP UNIT` eject CBW (rate-limited to
   keep running on the other cards.
 
 ### Vault
+- Vault is reachable from the Device screen (VAULT button) even with no USB adapter attached.
 - `VaultStore` indexes `captures/` (handshake/PMKID/SAE/WEP/WPS/PCAP/credential
   files) and persists manual credentials (`vault_credentials.tsv`, Base64
   encoded). Vault screen shows captures with **Share** and **Save** actions
