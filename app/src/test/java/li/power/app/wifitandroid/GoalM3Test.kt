@@ -32,9 +32,9 @@ class GoalM3Test {
         assertFalse(CampaignGating.pmkid(sae).ok)
         assertTrue(CampaignGating.sae(sae).ok)
         val psk256 = ap().apply { akmSuites = listOf(AKM_PSK_SHA256) }
-        assertTrue(CampaignGating.pmkid(psk256).ok)
+        assertFalse(CampaignGating.pmkid(psk256).ok)
         val ft = ap().apply { akmSuites = listOf(AKM_FT_PSK) }
-        assertTrue(CampaignGating.pmkid(ft).ok)
+        assertFalse(CampaignGating.pmkid(ft).ok)
         val pmf = ap().apply { pmfRequired = true; pmfCapable = true }
         assertFalse(CampaignGating.pmkid(pmf).ok)
         assertTrue(CampaignGating.autoDeauth(pmf).ok)

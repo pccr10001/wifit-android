@@ -131,7 +131,6 @@ class WlanSink {
     var onSaeCommit: ((AccessPoint, SaeCommit) -> Unit)? = null
     private val completeNotified = HashSet<String>()
     private val pmkidNotified = HashSet<String>()
-    private val pmkidArrivalNotified = HashSet<String>()
     private val pmkidM1AwaitingM2 = HashMap<String, EapolPacket>()
     private val assocRequests = HashMap<String, Pair<AssocRequestPacket, Double>>()
 
@@ -405,10 +404,6 @@ class WlanSink {
             pkt.keyInfo?.let { hs.pmkidKeyDescriptorVersion = it and 0x07 }
             hs.pmkidAkm = akm
             log("[PMKID] ${pkt.bssid} <-> $clientMac captured ${pmkid.hex()}")
-            val pkey = "${pkt.bssid}|$clientMac"
-            if (HandshakeValidation.pmkidCrackable(hs)) pmkidNotified.add(pkey)
-            else pmkidArrivalNotified.add(pkey)
-            onPmkidCaptured?.invoke(ap, hs)
         }
         confirmPmkidAkm(hs, pkt)
         if (hs.pmkid != null && HandshakeValidation.pmkidCrackable(hs)) {
@@ -436,6 +431,17 @@ class WlanSink {
         val mic = pkt.mic
         val hasMic = mic != null && mic.any { it.toInt() != 0 }
         return hasMic == ((keyInfoFlags and 0x0100) != 0)
+    }
+
+    /** Active PMKID harvest forced AKM=PSK in our Assoc Req; record that once M1's PMKID arrives. */
+    fun setPmkidAkm(ap: AccessPoint, hs: Handshake, akm: Int) {
+        synchronized(lock) {
+            if (hs.pmkidAkm == null) hs.pmkidAkm = akm
+            if (hs.pmkid != null && HandshakeValidation.pmkidCrackable(hs)) {
+                val pkey = "${hs.bssid}|${hs.clientMac}"
+                if (pmkidNotified.add(pkey)) onPmkidCaptured?.invoke(ap, hs)
+            }
+        }
     }
 
     private fun confirmPmkidAkm(hs: Handshake, pkt: EapolPacket) {
@@ -606,7 +612,6 @@ class WlanSink {
             pmkidM1AwaitingM2.keys.removeAll { it.startsWith("$bssid|") }
             assocRequests.keys.removeAll { it.startsWith("$bssid|") }
             pmkidNotified.removeAll { it.startsWith("$bssid|") }
-            pmkidArrivalNotified.removeAll { it.startsWith("$bssid|") }
             completeNotified.removeAll { it.startsWith("$bssid|") }
             val orphaned = clients.values.filter { it.bssid?.equals(bssid, ignoreCase = true) == true }.map { it.mac }
             for (mac in orphaned) { clients.remove(mac); clientSignalMergers.remove(mac); removed++ }

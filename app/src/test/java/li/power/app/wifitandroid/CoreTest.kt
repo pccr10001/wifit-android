@@ -71,6 +71,9 @@ class CoreTest {
         assertNotNull(ap)
         assertEquals(6, ap!!.channel)
         assertEquals("Test1", ap.ssid)
+        // Use a plain-PSK AP so the M1 PMKID is immediately crackable (mixed AKMs confirm via M2).
+        ap.akmSuites = listOf(AKM_PSK)
+        ap.vendorAkmOffered = false
         val pmkid = hexToBytes("00112233445566778899aabbccddeeff")
         val m1 = WlanFrameParser.parse80211Frame(eapolM1Frame(pmkid), -40)
         assertTrue(m1 is EapolPacket)

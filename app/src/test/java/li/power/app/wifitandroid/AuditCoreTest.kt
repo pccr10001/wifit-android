@@ -46,7 +46,7 @@ class AuditCoreTest {
         assertTrue(hs.pmkid!!.contentEquals(pmkid))
         assertNull(hs.pmkidAkm)
         assertFalse(HandshakeValidation.pmkidCrackable(hs))
-        assertEquals(1, notifications.size) // arrival notification (uncrackable; save deferred)
+        assertEquals(0, notifications.size) // uncrackable arrival; save deferred until AKM is confirmed
 
         // M2 answers M1 with FT-PSK, keyver 3, same replay, carrying FT identifiers.
         val rsnFt = hexToBytes("30140100000fac040100000fac040100000fac040000")
@@ -60,14 +60,43 @@ class AuditCoreTest {
         sink.update(WlanFrameParser.parse80211Frame(m2Raw, -40)!!, 6, 101.1)
         assertEquals(AKM_FT_PSK, hs.pmkidAkm)
         assertTrue(HandshakeValidation.pmkidCrackable(hs))
-        assertEquals(2, notifications.size) // second notification after M2 confirms FT-PSK
+        assertEquals(1, notifications.size) // notification after M2 confirms FT-PSK
         val line = HandshakeValidation.pmkidHashline("FtNet".toByteArray(), hs)
         assertNotNull(line)
         assertTrue(line!!.startsWith("WPA*03*0102030405060708090a0b0c0d0e0f10*aabbccddeeff*021122334455*46744e6574"))
         assertTrue(line.contains("*0001*72306b683f*72316b68"))
         // Retransmitted M2 does not notify again.
         sink.update(WlanFrameParser.parse80211Frame(m2Raw, -40)!!, 6, 101.2)
-        assertEquals(2, notifications.size)
+        assertEquals(1, notifications.size)
+    }
+
+    @Test fun pmkidActiveHarvestMixedApAkmSetNotifiesCrackable() {
+        val sink = WlanSink()
+        val bssid = strToMac("aa:bb:cc:dd:ee:04")
+        val client = strToMac("02:11:22:33:44:88")
+        sink.update(WlanFrameParser.parse80211Frame(beaconRaw(bssid, "MixedNet", 6), -40)!!, 6, 300.0)
+        val ap = sink.getAp("aa:bb:cc:dd:ee:04")!!
+        ap.akmSuites = listOf(AKM_PSK, AKM_SAE)
+        ap.rsnIe = GENERIC_RSN_IE
+        val notifications = ArrayList<Handshake>()
+        sink.onPmkidCaptured = { _, hs -> notifications.add(hs) }
+        val pmkid = ByteArray(16) { (it * 5 + 2).toByte() }
+        val kde = byteArrayOf(0xDD.toByte(), 20) + byteArrayOf(0x00, 0x0F, 0xAC.toByte()) + byteArrayOf(4) + pmkid
+        val m1 = dataFrame(true, bssid, client, ApFrames.eapolKey(0x008A, 16, 1L, ByteArray(32) { 3 }, keyData = kde))
+        sink.update(WlanFrameParser.parse80211Frame(m1, -40)!!, 6, 300.1)
+        val hs = ap.handshakes["02:11:22:33:44:88"]!!
+        assertTrue(hs.pmkid!!.contentEquals(pmkid))
+        assertNull(hs.pmkidAkm)
+        assertFalse(HandshakeValidation.pmkidCrackable(hs))
+        assertEquals(0, notifications.size)
+        // Active PMKID campaign forced AKM=PSK in its Assoc Req; setting it makes the PMKID crackable.
+        sink.setPmkidAkm(ap, hs, AKM_PSK)
+        assertTrue(HandshakeValidation.pmkidCrackable(hs))
+        assertEquals(1, notifications.size)
+        val line = HandshakeValidation.pmkidHashline("MixedNet".toByteArray(), hs)
+        assertTrue(line!!.startsWith("WPA*01*"))
+        sink.setPmkidAkm(ap, hs, AKM_PSK)
+        assertEquals(1, notifications.size)
     }
 
     @Test fun pmkidSavesOnM1WhenAkmAlreadyKnownAndLogsOnce() {
