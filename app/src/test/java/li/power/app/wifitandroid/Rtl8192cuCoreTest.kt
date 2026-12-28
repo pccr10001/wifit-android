@@ -449,8 +449,17 @@ class Rtl8192cuCoreTest {
         putU32Le(badDesc, 0, w0 or BIT(14))
         val bad = badDesc + drv + frame + hexToBytes("deadbeef")
         assertNull(rtlRxWork(priv, bad))
-        // Transfers shorter than descriptor + 802.11 header are dropped.
-        assertNull(rtlRxCompleted(priv, ByteArray(53)))
+        // ACK control frames are accepted (descriptor + 10-byte ACK + FCS), but transfers
+        // shorter than descriptor + 10-byte 802.11 header are dropped.
+        val ackDesc = ByteArray(24)
+        putU32Le(ackDesc, 0, 14 or (1 shl 27))
+        val ackTransfer = ackDesc + byteArrayOf(0xD4.toByte(), 0, 0, 0) + hexToBytes("021122334455") + hexToBytes("deadbeef")
+        val ackSkb = rtlRxCompleted(priv, ackTransfer)
+        assertNotNull(ackSkb)
+        val ackRes = rtlRxWork(priv, ackSkb!!)
+        assertNotNull(ackRes)
+        assertEquals(10, ackRes!!.first.size - 4)
+        assertNull(rtlRxCompleted(priv, ByteArray(33)))
     }
 
     @Test

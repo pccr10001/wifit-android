@@ -127,7 +127,9 @@ fun rtlUsbStop(priv: Rtl8192cuPriv, usbKillAnchoredUrbs: () -> Unit) {
 /** usb.c:539: the bulk-IN buffer queued for _rtl_rx_work, or null when it is dropped. */
 fun rtlRxCompleted(priv: Rtl8192cuPriv, transfer: ByteArray): ByteArray? {
     if (priv.usb.state == USB_STATE_STOP) return null
-    if (transfer.size < RTL_RX_DESC_SIZE + IEEE80211_HDR_SIZE) {
+    // ACK control frames are only 10 bytes + FCS; allow them through for the TX-ACK tally
+    // (RTL8192CU hw_init filters control frames unless REG_RXFLTMAP1 ACK is enabled).
+    if (transfer.size < RTL_RX_DESC_SIZE + 10) {
         Rtl8192cuLog.e("Too short packet from bulk IN! (len: ${transfer.size})")
         return null
     }
@@ -143,8 +145,10 @@ fun rtlUsbRxProcessNoagg(priv: Rtl8192cuPriv, skb: ByteArray): Pair<ByteArray, I
     val stats = Rtl8192cuStats()
     val rxStatus = Ieee80211RxStatus()
     var data = byteSliceFrom(skb, RTL_RX_DESC_SIZE)
+    if (data.size < 10) return null
     rtl92cuRxQueryDesc(priv, stats, rxStatus, rxdesc, data)
     data = byteSliceFrom(data, stats.rxDrvinfoSize + stats.rxBufshift)
+    if (data.size < 10) return null
     if (stats.crc != 0) return null
     val fc = u16LeAt(data, 0)
     val addr1 = byteSlice(data, 4, 10)

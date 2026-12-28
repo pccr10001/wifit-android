@@ -230,8 +230,12 @@ fun rtl92cuRxQueryDesc(
     rxStatus.rateIdx = rtlwifiRateMapping(stats.isHt, stats.rate)
     rxStatus.mactime = getRxDescTsfl(pdesc)
     if (phystatus != 0) {
-        val pDrvinfo = byteSliceFrom(skb, stats.rxBufshift)
-        rtl92cTranslateRxSignalStuff(priv, skb, stats, getRxDescRxMcs(pdesc), pDrvinfo)
+        val frameOff = stats.rxDrvinfoSize + stats.rxBufshift
+        // Short control frames (e.g. ACK) may carry only the header + FCS; skip PHY parsing.
+        if (skb.size >= frameOff + 22) {
+            val pDrvinfo = byteSliceFrom(skb, stats.rxBufshift)
+            rtl92cTranslateRxSignalStuff(priv, skb, stats, getRxDescRxMcs(pdesc), pDrvinfo)
+        }
     }
     rxStatus.signal = stats.recvsignalpower + 10
     return true
