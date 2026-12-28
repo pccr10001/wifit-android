@@ -40,6 +40,12 @@ class Ar9271Wmi(val t: Ar9271Transport, val ctrlEpid: Int) {
         const val MAX_RMW_CMD_NUMBER = 15
         const val REG_TIMEOUT_MS = 400
         const val WMI_CMD_TIMEOUT_MS = 2000
+
+        // struct ath9k_htc_target_cap: be32 ampdu_limit, u8 ampdu_subframes, u8 enable_coex,
+        // u8 tx_chainmask, u8 pad — matches wifit3 WMI.update_cap_target's ">IBBBB" pack.
+        fun capTargetPayload(txChainmask: Int, enableCoex: Int = 0): ByteArray =
+            byteArrayOf(0x00, 0x00, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+                enableCoex.toByte(), txChainmask.toByte(), 0)
     }
 
     init {
@@ -211,10 +217,7 @@ class Ar9271Wmi(val t: Ar9271Transport, val ctrlEpid: Int) {
     }
 
     fun updateCapTarget(txChainmask: Int, enableCoex: Int = 0) {
-        val tcap = byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), enableCoex.toByte(), txChainmask.toByte(), 0, 0, 0)
-        // struct: be32 0xFFFF, u8 0xFF, u8 coex, u8 chainmask, u8 pad -> bytes: FF FF 00 00? Python pack(">IBBBB", 0xFFFF, 0xFF, enable_coex, tx_chainmask, 0)
-        val exact = byteArrayOf(0x00, 0x00, 0xFF.toByte(), 0xFF.toByte(), enableCoex.toByte(), txChainmask.toByte(), 0, 0)
-        cmd(WMI_TARGET_IC_UPDATE_CMDID, exact)
+        cmd(WMI_TARGET_IC_UPDATE_CMDID, capTargetPayload(txChainmask, enableCoex))
     }
 
     fun getFwVersion(): Pair<Int, Int> {

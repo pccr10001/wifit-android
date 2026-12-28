@@ -132,6 +132,8 @@ class DriverFramingTest {
     @Test fun ar9271TxFramingMatchesPythonPort() {
         val mgmt = li.power.app.wifitandroid.chips.ar9271.Ar9271Tx.buildMgmtTx(5, deauth, 7)
         assertEquals("2a007e6905000022000000000000000000ff0700c0003a01021122334455aabbccddeeffaabbccddeeff00000700", mgmt.hex())
+        // wifit3 test_host_rx_init.test_cap_target_payload: TX chainmask must be at byte 6 (1), not 0.
+        assertEquals("0000ffffff000100", li.power.app.wifitandroid.chips.ar9271.Ar9271Wmi.capTargetPayload(1).hex())
     }
 
     @Test fun rtl8821auTxDescriptorMatchesPythonPort() {
