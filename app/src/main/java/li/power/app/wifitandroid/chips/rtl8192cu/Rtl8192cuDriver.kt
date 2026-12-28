@@ -413,6 +413,19 @@ class Rtl8192cuDriver(
     }
 
     /**
+     * RTL8192CU hw_init clears REG_RXFLTMAP1 ("reject all control frames"), so ACKs are filtered
+     * out until the ACK subtype bit is admitted. wifit3's deauth path calls enable_rx_acks()
+     * around its send_until_ack loop; expose the same hook through WifiDriver.
+     */
+    @Throws(Exception::class)
+    override fun enableRxAcks(admit: Boolean) {
+        if (!started) return
+        synchronized(ioLock) {
+            rtl92cuSetAckFilter(priv, admit)
+        }
+    }
+
+    /**
      * rtl_op_stop: the watchdog is cancelled first (rtl_deinit_deferred_work), then
      * rtl_usb_stop idles the reader and rtl92cu_card_disable powers the chip down.
      */

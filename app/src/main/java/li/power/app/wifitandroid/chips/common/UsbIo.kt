@@ -162,6 +162,8 @@ interface WifiDriver {
     fun enableActiveMonitor(mac: ByteArray, bssid: ByteArray? = null): ByteArray
     @Throws(Exception::class)
     fun exitActiveMonitor()
+    /** Admit/stop admitting 802.11 ACK control frames to RX for TX-ACK tallying (drivers that filter them). */
+    fun enableRxAcks(admit: Boolean) {}
     fun close()
 }
 
