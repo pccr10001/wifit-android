@@ -177,7 +177,7 @@ fun DeviceScreen(vm: WifiViewModel, ui: AppUiState) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Channel", color = NeonGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                Text("USB Wi-Fi auditor — RTL8811AU/8821AU · RTL8821CU · AR9271 · MT7601U", color = TextDim, fontSize = 11.sp)
+                Text("USB Wi-Fi auditor — RTL8811AU/8821AU · RTL8821CU · RTL8188CUS/8192CU · AR9271 · MT7601U", color = TextDim, fontSize = 11.sp)
             }
             TextButton(onClick = { vm.openVault() }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp), modifier = Modifier.height(32.dp)) {
                 Text("VAULT", color = NeonAmber, fontSize = 11.sp, fontWeight = FontWeight.Bold)

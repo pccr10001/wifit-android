@@ -23,6 +23,7 @@ does not port the feature; listed so nothing is silently omitted).
 | `core/MultiCard.kt`, `ZeroCd.kt`, `SupportedDevices.kt`, `campaign` gating/UI | `wlan/array.py`, `device/zerocd.py`, chips `__init__.py` | Matched/Fixed | ChannelPlan/FrameDeduper/CardSignalMerger/TxCard, multi-card dedupe+RSSI merge, TX-card UI, ZeroCD CBW/rate-limiter/permission flow, 15 RTL8821CU IDs; `GoalM7Test`, `Rtl8821cuIntegrationTest`. |
 | `chips/rtl8821cu/*` (23 files) | `chips/rtl8821cu_dkms/*` | Matched/Fixed | Transport (vendor req + 0x4E0 ON-section mirror), chipid, pwrseq, EFUSE, txpower, BB/RF/PHYCND, MAC/init/btcoex/LED, firmware, DM/PHYDM, watchdog tick, jgr2 RX/RSSI/C2H, TX descriptor, chan 2.4/5 GHz, bringup, driver; five generated tables SHA-256 equal to Python; firmware SHA-256 equal; fake-transport cold bringup test; `Rtl8821cuCoreTest`, `Rtl8821cuIntegrationTest`. |
 | `chips/rtl8821au`, `ar9271`, `mt7601u` | wifit3 drivers | Matched (preserved) | Existing TX framing/parser tests (`DriverFramingTest`, `CoreTest`) pass; no hardware verification available. |
+| `chips/rtl8192cu/*` | `chips/rtl8192cu/*` | Matched | RTL8188CUS / RTL8192CU 2.4 GHz monitor driver ported from wifit3 (probe, EFUSE, firmware A/B/TMSC, MAC/BB/RF init, IQK/LCK, channel tune, RX/TX, active monitor, watchdog, card disable); deterministic bring-up trace hashes match Python (`Rtl8192cuCoreTest`). |
 
 ## Explicitly unported / out-of-scope wifit3 features (recorded, not silent)
 

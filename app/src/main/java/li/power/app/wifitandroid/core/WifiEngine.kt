@@ -31,6 +31,7 @@ import li.power.app.wifitandroid.chips.common.*
 import li.power.app.wifitandroid.chips.mt7601u.Mt7601uDriver
 import li.power.app.wifitandroid.chips.rtl8821au.Rtl8821auDriver
 import li.power.app.wifitandroid.chips.rtl8821cu.Rtl8821cuDriver
+import li.power.app.wifitandroid.chips.rtl8192cu.Rtl8192cuDriver
 import li.power.app.wifitandroid.dot11.Packet
 import li.power.app.wifitandroid.dot11.hex
 import li.power.app.wifitandroid.dot11.SaeCommit
@@ -550,6 +551,7 @@ class WifiEngine(private val app: Application) : CampaignHost {
                 ChipKind.RTL8821CU -> Rtl8821cuDriver(h, intf) { loadAsset("firmware/rtl8821cu_fw_nic.bin") }
                 ChipKind.MT7601U -> Mt7601uDriver(h, intf) { loadAsset("firmware/mt7601u.bin") }
                 ChipKind.AR9271 -> Ar9271Driver(h, intf, { loadAsset("firmware/htc_9271-1.4.0.fw") }, reconnector)
+                ChipKind.RTL8192CU -> Rtl8192cuDriver(h, intf) { name -> loadAsset("firmware/$name") }
             }
             val drv = d
             drv.setFrameSink { pkt -> onDriverPacket(pkt, driverKey) }
@@ -822,7 +824,7 @@ class WifiEngine(private val app: Application) : CampaignHost {
 
     private fun pickInterface(device: UsbDevice, chip: ChipKind): UsbInterface {
         val list = (0 until device.interfaceCount).map { device.getInterface(it) }
-        if (chip == ChipKind.RTL8821AU || chip == ChipKind.RTL8821CU) return list.firstOrNull { it.interfaceClass == 0xFF } ?: list.first()
+        if (chip == ChipKind.RTL8821AU || chip == ChipKind.RTL8821CU || chip == ChipKind.RTL8192CU) return list.firstOrNull { it.interfaceClass == 0xFF } ?: list.first()
         return list.first()
     }
 
@@ -848,6 +850,7 @@ class WifiEngine(private val app: Application) : CampaignHost {
                 ChipKind.RTL8821CU -> Rtl8821cuDriver(newHandle, intf) { loadAsset("firmware/rtl8821cu_fw_nic.bin") }
                 ChipKind.MT7601U -> Mt7601uDriver(newHandle, intf) { loadAsset("firmware/mt7601u.bin") }
                 ChipKind.AR9271 -> Ar9271Driver(newHandle, intf, { loadAsset("firmware/htc_9271-1.4.0.fw") }, reconnector)
+                ChipKind.RTL8192CU -> Rtl8192cuDriver(newHandle, intf) { name -> loadAsset("firmware/$name") }
             }
             var driverKey = UsbPresence.key(device)
             newDriver.setFrameSink { pkt -> onDriverPacket(pkt, driverKey) }

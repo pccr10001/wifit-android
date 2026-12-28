@@ -24,11 +24,12 @@ Application ID: `li.power.app.wifitandroid`
 | RTL8821CU / RTL8811CU | `chips/rtl8821cu` (from wifit3 `rtl8821cu_dkms`) | 2.4 / 5 GHz | HALMAC power/FW, EFUSE + rfe/cut/package branches, MAC/BB/RF/PHYDM init, 2.4/5 GHz 20 MHz tune + kfree, TXAGC, jgr2 RX/RSSI/C2H, TX desc, active monitor ACK, watchdog tick, ZeroCD handling |
 | AR9271 | `chips/ar9271` (from wifit3 `ar9271_v2`) | 2.4 GHz | cold firmware download + USB re-enumeration, HTC/WMI init, EEPROM/PHY/board/TX-power/calibration, monitor mode, RX/TX, warm re-attach |
 | MT7601U | `chips/mt7601u` (from wifit3 `mt7601u`) | 2.4 GHz | EEPROM, firmware download, init, calibration, channel tune, monitor RX, TX descriptors/queues |
+| RTL8188CUS / RTL8192CU | `chips/rtl8192cu` (from wifit3 `rtl8192cu`, mainline rtlwifi) | 2.4 GHz | Vendor-control register transport, EFUSE + hw info parse, A/B/TMSC firmware selection, power-on/MAC/BB/RF tables + IQK/LCK, channel tune 1–14 (20 MHz), monitor RX/TX with TX descriptor + software sequence stamp, active-monitor ACK filter, watchdog, card-disable |
 
 VID:PID tables come from wifit3's chip packages (`core/SupportedDevices.kt`).
 Firmware blobs are bundled under `app/src/main/assets/firmware/` with their
 original licences/provenance notes (`rtl8821cu_fw_nic.bin` + `rtl8821cu_fw_nic.LICENSE.txt`).
-Only these four chipsets are supported. RTL8821CU's mass-storage ZeroCD stub
+Only these chipsets are supported. RTL8821CU's mass-storage ZeroCD stub
 (`0bda:1a2b`) is detected on USB attach/resume; the app requests USB permission,
 sends the wifit3 USB Bulk-Only `SCSI START STOP UNIT` eject CBW (rate-limited to
 3 attempts per port per 60 s) and logs the re-enumeration to its Wi-Fi VID:PID.
